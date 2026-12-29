@@ -55,9 +55,12 @@ def draw(screen, state, selected, draft, offset, muted, notice):
 
     stage = clean(state.get("stage")) or "Start"
     progress = clean(state.get("progress"))
+    if state.get('delegated'):
+        progress += ' · Routine choices delegated'
     put(0, f"Workbrief  /  {stage}  {progress}", curses.A_BOLD)
     for y, field in enumerate(("summary", "plan"), 1):
-        text = clean(state.get(field)) or "—"
+        fallback = state.get('context', {}).get('line') if field == 'summary' else None
+        text = clean(state.get(field) or fallback) or "—"
         if clip(text, width - 9) != text:
             text = clip(text, width - 10) + "…"
         put(y, f"{field.capitalize():8} {text}")
@@ -65,7 +68,11 @@ def draw(screen, state, selected, draft, offset, muted, notice):
 
     choices = options(state)
     heading = {"waiting": "Waiting for the next question…", "done": "Session complete"}.get(state["kind"], "")
-    body = [(line, curses.A_BOLD) for line in lines(state.get("question") or heading, width)]
+    body = []
+    for item in (state.get('changes'), state.get('message')):
+        if item:
+            body.extend((line, 0) for line in lines(item, width))
+    body += [(line, curses.A_BOLD) for line in lines(state.get("question") or heading, width)]
     if state['kind'] in ('approval', 'review'):
         for field in ('summary', 'plan'):
             text = clean(state.get(field))

@@ -8,6 +8,11 @@ import tempfile
 import time
 from pathlib import Path
 
+if __package__:
+    from . import journal, project
+else:
+    import journal, project
+
 STAGES = ['Define', 'Understand', 'Design', 'Plan', 'Build']
 SCENARIOS = [
     '0 → 1 - Build something new.',
@@ -32,12 +37,13 @@ def prompt(s, kind, question, choices, recommended=1):
         require(label.strip() and detail.strip(), 'Use Label - Explanation for each choice.')
         options.append(dict(label=label.strip(), detail=detail.strip()))
     require(len({o['label'].casefold() for o in options}) == len(options), 'Use distinct labels.')
+    s.pop('message', None)
     s.update(kind=kind, question=question, options=options, recommended=recommended)
 
 
 def depth(s, stage):
     require(stage != 'Build' or s['approved'], 'Approve the plan before Build.')
-    s.update(stage=stage, count=0, limit=None, depthSet=False, approved=stage == 'Build')
+    s.update(stage=stage, delegated=False, count=0, limit=None, depthSet=False, approved=stage == 'Build')
     prompt(s, 'depth', f'How many questions for {stage}?', [
         '1 - Keep it quick.', '3 - Cover the essentials.', '5 - Go deeper.',
         '∞ - Keep going until you say move on.'], 2)
@@ -46,7 +52,7 @@ def depth(s, stage):
 def new(sid, title, scenario):
     s = dict(id=sid, title=title, stage='Define', scenario=scenario, summary='', plan='',
              notes='', flow=[], history=[], rev=0, count=0, limit=None,
-             approved=False, depthSet=False, live=False)
+             approved=False, depthSet=False, live=False, context=project.snapshot())
     if scenario:
         depth(s, 'Define')
     else:
@@ -58,12 +64,15 @@ def answer(s, raw, rev):
     require(rev is None or s['rev'] == rev, 'This question changed. Review the current prompt.')
     s.pop('control', None)
     kind = s['kind']
-    require(kind not in ('waiting', 'done'), 'No open question.')
     value = raw.strip()
     require(0 < len(value) <= 12000, 'Enter a response of 1–12000 characters.')
     labels = [opt['label'] for opt in s['options']]
     value = next((label for label in labels if label.casefold() == value.casefold()), value)
     control = value.casefold().strip(' .?!').replace('’', "'")
+    s.pop('message', None)
+    if value not in labels and journal.control(s, control):
+        return
+    require(kind not in ('waiting', 'done'), 'No open question.')
     if control in ('visualize', 'summarize', 'why', "let's talk about it more", 'back', 'go back',
                    'move on', 'pause', 'dive deeper', 'challenge', 'options') and value not in labels:
         s['control'] = value
@@ -96,14 +105,27 @@ def answer(s, raw, rev):
 
 def change(s, a):
     cmd = a.cmd
+    if cmd in ('resume', 'checkpoint'):
+        now = project.snapshot()
+        s['changes'] = project.changes(s.get('context', {}), now) if cmd == 'resume' else ''
+        s['context'] = now
+        if s['changes']:
+            s['delegated'] = False
+        return
+    if cmd in ('task', 'decision', 'diagram'):
+        journal.record(s, a)
+        return
     s.pop('control', None)
     if cmd == 'answer':
         answer(s, a.value, a.rev)
     elif cmd == 'update':
-        for key in ('summary', 'notes', 'plan', 'scenario', 'flow'):
+        for key in ('summary', 'notes', 'plan', 'scenario', 'flow', 'message'):
             val = getattr(a, key)
-            if val is not None and val != s[key]:
+            if val is not None and val != s.get(key):
+                if key == 'flow':
+                    s.pop('diagram', None)
                 if key in ('plan', 'scenario'):
+                    s['delegated'] = False
                     s['approved'] = False
                     if s['kind'] == 'approval':
                         s.update(kind='waiting', options=[], question='', recommended=0)
@@ -133,7 +155,7 @@ def change(s, a):
         last = s['history'][-1] if s['history'] else {}
         require(s['kind'] == 'waiting' and last.get('kind') == 'review'
                 and last['answer'] == 'Finish', 'Use review --finish and confirm Finish first.')
-        s.update(kind='done', question='', options=[], recommended=0, approved=False)
+        s.update(delegated=False, kind='done', question='', options=[], recommended=0, approved=False)
 
 
 def save(path, s):
@@ -141,7 +163,7 @@ def save(path, s):
     current = s['count'] + int(s['kind'] == 'question')
     s['progress'] = f"{current} / {s['limit'] or '∞'}" if s['depthSet'] else ''
     blocks = ['# ' + s['title'], s['scenario'] + ' · ' + s['stage'], '## Summary', s['summary'],
-              '## Plan', s['plan'], '## Notes', s['notes'], ' → '.join(s['flow']), '## Decisions']
+              '## Plan', s['plan'], '## Notes', s['notes'], ' → '.join(s['flow']), *journal.markdown(s), '## Answers']
     for item in s['history']:
         blocks.append(f"**{item['stage']} · {item['question']}**\n\n{item['answer']}")
     if s['question']:
@@ -180,6 +202,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--session')
     sub = parser.add_subparsers(dest='cmd', required=True)
+    journal.arguments(sub)
     p = sub.add_parser('new')
     p.add_argument('title', nargs='?', default='New session')
     p.add_argument('--scenario', default='')
@@ -198,7 +221,7 @@ def main():
     p.add_argument('value')
     p.add_argument('--rev', type=int)
     p = sub.add_parser('update')
-    for key in ('summary','notes','plan','scenario','flow'):
+    for key in ('summary','notes','plan','scenario','flow','message'):
         p.add_argument('--'+key)
     a = parser.parse_args()
     os.umask(0o077)
@@ -227,6 +250,9 @@ def main():
         def submit(rev, value):
             return write(path, lambda s: answer(s, value, rev))
 
+        if a.cmd == 'status':
+            print(journal.status(get()))
+            return
         if a.cmd == 'focus':
             import shlex
             import subprocess

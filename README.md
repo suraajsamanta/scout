@@ -22,6 +22,20 @@ Choose **0 → 1**, **System comprehension**, **Feature development**, **Debuggi
 
 Sessions live under `.workbrief/sessions/` in your project. Markdown files include a machine-readable state block. Use the agent to make changes. Keep private browser links, session files and exported snapshots confidential. Avoid entering secrets. A local ignore file excludes new sessions from Git by default.
 
+## Shortcuts
+
+| Say | What happens |
+| --- | --- |
+| Where are we? | See progress, any blocker and the next step without using a question. |
+| Challenge me | The agent checks a key assumption and suggests a way to test it. |
+| Run with it | During an approved Build, delegate routine, reversible choices within scope. |
+| Ask me again | Turn routine delegation off. |
+| Visualize | Open the dashboard, including relevant diagrams, decisions and execution details. |
+
+When you start, Workbrief checks common manifests, workspace folders and recent local Git activity. On resume, the agent compares the current repository against the saved checkpoint and reviews relevant changes. The scan is bounded to 64 dirty files and the first 64 KiB of each, plus size and modification time. It omits common sensitive paths. Outside Git, only workspace and stack hints are available. Treat a partial scan as incomplete evidence.
+
+Open **Decisions** to review rationale, alternatives and when to reconsider. Inspect a component in an architecture view, follow a message through sequence lanes or step through a data flow. [Try the invoice walkthrough](examples/invoice.html). The **Execution** panel shows agent-reported owners, dependencies, status and verification. The host agent updates it as work proceeds.
+
 ## Install from another checkout
 
 From the repository root, run the following once for the clients you use. Skip links that already exist.

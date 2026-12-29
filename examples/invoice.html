@@ -78,6 +78,27 @@ form button { background:var(--green); color:white; border-radius:5px; padding:1
 form button:hover { background:#183c2b }
 .hint, #error { margin-top:15px }
 #error { color:#943928 }
+#decisions, #tasks, #diagram { border-top:1px solid var(--rule); padding:12px 0; font-size:14px }
+#tasks,#diagram { margin:0 0 16px; padding:12px 15px; border:1px solid var(--rule); border-radius:6px }
+#decisions details,#grid>div { margin:9px 0; padding-top:8px; border-top:1px solid var(--rule) }
+#decisions p,#grid p { font-size:13px; color:var(--muted); margin:5px 0; white-space:pre-line }
+[data-status=blocked] { color:var(--ochre) }
+[data-status=active],[data-status=done] { color:var(--green) }
+#message { border-left:3px solid var(--green); padding:6px 13px; margin-bottom:16px; white-space:pre-wrap }
+#diagram { background:radial-gradient(#dcdfd4 .8px,transparent 1px) 0 0/12px 12px }
+#drawing { overflow:auto; max-height:320px; margin:12px 0; padding:6px }
+#drawing button,#diagram .nav { border:1px solid #93a791; border-radius:5px; background:var(--paper); font-size:13px; padding:6px 10px }
+#drawing button:hover,#diagram .nav:hover { background:var(--leaf) }
+#drawing button[aria-pressed=true] { background:var(--green); color:white }
+#drawing .links { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr); gap:8px; align-items:center; margin:5px 0 }
+#drawing .links button { text-align:center }
+#drawing .steps { display:flex; gap:6px; flex-wrap:wrap; align-items:center }
+#drawing .lanes { display:grid; align-items:center; gap:8px 0; text-align:center; position:relative }
+#drawing .lanes span { position:absolute; height:100%; left:50%; border-left:1px dashed #93a791 }
+#drawing .lanes b { margin:0 3px; background:var(--leaf); color:var(--green); padding:5px; position:relative }
+#drawing .lanes button { position:relative; text-align:center; justify-self:stretch }
+#caption { background:var(--rail); border-radius:4px; padding:10px; white-space:pre-line }
+#caption p { color:var(--muted); margin-top:5px }
 @media(max-width:760px) {
   header { height:58px }
   .brand { font-size:22px; gap:6px }
@@ -125,6 +146,10 @@ form button:hover { background:#183c2b }
     <h2 id="title"></h2>
     <div id="scenario"></div>
     <div id="stages" aria-label="Stages"></div>
+    <details id="decisions">
+      <summary class="small" id="decisionCount"></summary>
+      <div id="record"></div>
+    </details>
     <details id="journal">
       <summary class="small" id="count">Decisions</summary>
       <div id="entries"></div>
@@ -132,6 +157,11 @@ form button:hover { background:#183c2b }
   </aside>
   <main>
     <section id="brief" aria-label="Working brief"></section>
+    <details id="tasks">
+      <summary class="small" id="taskCount"></summary>
+      <div id="grid"></div>
+    </details>
+    <p id="message" role="status"></p>
     <section aria-labelledby="question">
       <div aria-live="polite" aria-atomic="true">
         <div class="row">
@@ -142,6 +172,18 @@ form button:hover { background:#183c2b }
       </div>
       <details id="evidence"><summary>Notes and evidence</summary><p id="notes"></p></details>
       <ol id="flow" aria-label="Flow"></ol>
+      <section id="diagram">
+        <div class="row">
+          <strong id="diagramType" class="label"></strong>
+          <div class="row">
+            <button id="previous" class="nav" aria-label="Previous step">←</button>
+            <span id="position" class="small"></span>
+            <button id="next" class="nav" aria-label="Next step">→</button>
+          </div>
+        </div>
+        <div id="drawing"></div>
+        <div id="caption" aria-live="polite"></div>
+      </section>
       <div id="choices"></div>
       <form id="custom">
         <textarea rows="1" required aria-label="Your answer" placeholder="Your own answer…"></textarea>
@@ -154,7 +196,7 @@ form button:hover { background:#183c2b }
 </div>
 <script>
 "use strict";
-const initial = {"id": "001", "title": "Invoice tracking", "stage": "Understand", "scenario": "System comprehension", "summary": "An invoice enters through the billing form and lands in the invoices table.", "plan": "Trace one save, then check what happens if it fails.", "notes": "Illustrative example. The diagram shows a fictional billing system.", "flow": ["Billing form", "Validate", "Save invoice", "Receipt"], "history": [{"stage": "Define", "kind": "depth", "question": "How many questions for Define?", "answer": "1"}, {"stage": "Define", "kind": "question", "question": "Which part should we trace?", "answer": "Save"}, {"stage": "Define", "kind": "review", "question": "Review Define. What next?", "answer": "Continue"}, {"stage": "Understand", "kind": "depth", "question": "How many questions for Understand?", "answer": "3"}], "rev": 10, "count": 0, "limit": 3, "approved": false, "depthSet": true, "live": false, "kind": "question", "question": "Which part should we inspect first?", "options": [{"label": "Storage", "detail": "See exactly which fields get saved."}, {"label": "Validation", "detail": "Check what happens to incomplete invoices."}, {"label": "Receipt", "detail": "Trace the response back to the user."}], "recommended": 1, "progress": "1 / 3"};
+const initial = {"id": "001", "title": "Invoice tracking", "stage": "Understand", "scenario": "System comprehension", "summary": "An invoice enters through the billing form and lands in the invoices table.", "plan": "Trace one save, then check what happens if it fails.", "notes": "Illustrative example. The diagram shows a fictional billing system.", "flow": [], "history": [{"stage": "Define", "kind": "depth", "question": "How many questions for Define?", "answer": "1"}, {"stage": "Define", "kind": "question", "question": "Which part should we trace?", "answer": "Save"}, {"stage": "Define", "kind": "review", "question": "Review Define. What next?", "answer": "Continue"}, {"stage": "Understand", "kind": "depth", "question": "How many questions for Understand?", "answer": "3"}], "rev": 10, "count": 0, "limit": 3, "approved": false, "depthSet": true, "live": false, "kind": "question", "question": "Which part should we inspect first?", "options": [{"label": "Storage", "detail": "See exactly which fields get saved."}, {"label": "Validation", "detail": "Check what happens to incomplete invoices."}, {"label": "Receipt", "detail": "Trace the response back to the user."}], "recommended": 1, "progress": "1 / 3", "diagram": {"type": "flow", "edges": [{"source": "Form", "target": "Validation", "label": "Check invoice", "detail": "Check the customer ID and line items before saving."}, {"source": "Validation", "target": "Storage", "label": "Save record", "detail": "Insert the invoice and return its new ID."}, {"source": "Storage", "target": "Receipt", "label": "Confirm", "detail": "Show a receipt only after the transaction commits."}]}, "decisions": [{"choice": "Follow one save", "stage": "Define", "why": "The goal is to locate the stored values.", "alternatives": "Search and export only read existing invoices.", "revisit": "If the stored values differ from the receipt."}], "context": {"line": ""}};
 const $ = id => document.getElementById(id);
 const field = document.querySelector("textarea");
 const stages = ["Define","Understand","Design","Plan","Build"];
@@ -202,12 +244,115 @@ function brief(label, text) {
   };
   requestAnimationFrame(() => { more.hidden = copy.scrollHeight <= copy.clientHeight + 1; });
 }
+function workspace(s) {
+  const decisions = s.decisions || [], tasks = s.tasks || [];
+  $("decisions").hidden = !decisions.length;
+  $("decisionCount").textContent = "Decisions (" + decisions.length + ")";
+  $("record").replaceChildren(...decisions.slice().reverse().map(d => {
+    const entry = el("details");
+    entry.append(el("summary",d.choice),el("p",d.stage,"small"));
+    for (const [key,val] of [["Why",d.why],["Alternatives",d.alternatives],["Revisit",d.revisit]]) {
+      if (val) entry.append(el("p",key+" · "+val));
+    }
+    return entry;
+  }));
+  $("tasks").hidden = !tasks.length;
+  const count = key => tasks.filter(t => t.status === key).length;
+  $("taskCount").textContent = "Execution · "+count("done")+"/"+tasks.length+" done · "+count("active")+" active · "+count("blocked")+" blocked";
+  $("grid").replaceChildren(...tasks.map(t => {
+    const item = el("div"), row = el("div",null,"row"), status = el("span",t.status,"small");
+    status.dataset.status = t.status;
+    row.append(el("strong",t.name),status);
+    item.append(row,el("p","Owner · "+(t.owner || "Unassigned")));
+    if (t.depends?.length) item.append(el("p","Depends on · "+t.depends.join(", ")));
+    if (t.verification) item.append(el("p","Verification · "+t.verification));
+    return item;
+  }));
+  $("message").textContent = [s.delegated && !s.message?.includes("delegated") ? "Routine choices delegated" : "",s.message].filter(Boolean).join(" · ");
+  $("message").hidden = !$("message").textContent;
+}
+function diagram(data) {
+  const edges = data?.edges || [];
+  $("diagram").hidden = !edges.length;
+  if (!edges.length) return;
+  const names = [...new Set(edges.flatMap(e => [e.source,e.target]))];
+  const box = $("drawing"), type = data.type;
+  $("diagramType").textContent = {architecture:"Architecture",flow:"Data flow",sequence:"Sequence"}[type];
+  const graph = el("div");
+  box.replaceChildren(graph);
+  const buttons = [];
+  function action(text,i) {
+    const button = el("button",text);
+    button.onclick = () => select(i);
+    buttons.push(button);
+    return button;
+  }
+  function select(i) {
+    const edge = edges[i];
+    if (buttons[i].parentElement.hidden) graph.querySelector(".steps button").click();
+    buttons.forEach((b,j) => b.setAttribute("aria-pressed",String(i === j)));
+    $("caption").replaceChildren(el("strong",edge.source+" → "+edge.target+" · "+edge.label));
+    if (edge.detail) $("caption").append(el("p",edge.detail));
+    $("position").textContent = (i+1)+" / "+edges.length;
+    $("previous").onclick = () => select((i+edges.length-1)%edges.length);
+    $("next").onclick = () => select((i+1)%edges.length);
+    const b = buttons[i].getBoundingClientRect(), bounds = box.getBoundingClientRect();
+    if (b.bottom > bounds.bottom || b.top < bounds.top) box.scrollTop += b.top-bounds.top-30;
+    if (b.right > bounds.right || b.left < bounds.left) box.scrollLeft += b.left-bounds.left-10;
+  }
+  if (type === "sequence") {
+    graph.className = "lanes";
+    graph.style.gridTemplateColumns = "repeat("+names.length+",minmax(108px,1fr))";
+    names.forEach((name,j) => {
+      const lane = el("span"), head = el("b",name);
+      lane.style.gridColumn = head.style.gridColumn = String(j+1);
+      head.style.gridRow = "1";
+      graph.append(lane,head);
+    });
+    edges.forEach((e,i) => {
+      const a = names.indexOf(e.source), b = names.indexOf(e.target);
+      const button = action((a>b ? "← " : "")+(i+1)+". "+e.label+(a<b ? " →" : a===b ? " ↻" : ""),i);
+      button.style.gridColumn = (Math.min(a,b)+1)+" / "+(Math.max(a,b)+2);
+      button.style.gridRow = String(i+2);
+      if (a !== b) button.style.marginInline = "44px";
+      graph.append(button);
+    });
+  } else if (type === "architecture") {
+    const focus = el("div",null,"steps"), links = el("div");
+    graph.append(focus,links);
+    edges.forEach((e,i) => {
+      const row = el("div",null,"links");
+      row.append(el("strong",e.source),action(e.label+" →",i),el("strong",e.target));
+      links.append(row);
+    });
+    for (const name of [null,...names]) {
+      const filter = el("button",name ?? "All connections");
+      filter.setAttribute("aria-pressed",String(name===null));
+      filter.onclick = () => {
+        for (const f of focus.children) f.setAttribute("aria-pressed",String(f === filter));
+        const matches = edges.map(e => !name || [e.source,e.target].includes(name));
+        buttons.forEach((b,i) => b.parentElement.hidden = !matches[i]);
+        select(matches.indexOf(true));
+      };
+      focus.append(filter);
+    }
+  } else {
+    graph.className = "steps";
+    edges.forEach((e,i) => {
+      if (!i || edges[i-1].target !== e.source) graph.append(el("strong",e.source));
+      graph.append("→",action((i+1)+". "+e.target,i));
+    });
+  }
+  select(0);
+}
 function render(s) {
   if (current && s.rev <= current.rev) return;
   const changed = !!current && (current.kind !== s.kind || current.question !== s.question ||
     current.stage !== s.stage || current.history.length !== s.history.length ||
     JSON.stringify(current.options) !== JSON.stringify(s.options));
+  if (!current || JSON.stringify(current.diagram) !== JSON.stringify(s.diagram)) diagram(s.diagram);
   current = s;
+  workspace(s);
   $("error").textContent = "";
   if (changed || s.control) field.value = "";
   document.title = (s.title || "Session") + " · Workbrief";
@@ -224,7 +369,7 @@ function render(s) {
     } else if (history.some(h => h.stage === name)) item.dataset.seen = "";
     return item;
   }));
-  $("count").textContent = "Decisions (" + history.length + ")";
+  $("count").textContent = "Answers (" + history.length + ")";
   $("journal").hidden = !history.length;
   $("entries").replaceChildren(...history.slice().reverse().map(h => {
     const entry = el("details");
@@ -232,7 +377,8 @@ function render(s) {
     return entry;
   }));
   $("brief").replaceChildren();
-  brief("What we know",s.summary);
+  brief(s.summary ? "What we know" : "Project",s.summary || s.context?.line);
+  brief("Changes",s.changes);
   brief("Plan",s.plan);
   $("brief").hidden = !$("brief").childElementCount;
   const kind = {scenario:"Start here",depth:"Question depth",review:"Review",approval:"Approval needed",milestone:"Check-in",waiting:"In progress",done:"Complete"};
@@ -294,7 +440,7 @@ async function submit(answer, rev) {
   try {
     const r = await fetch("answer",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({rev,answer})});
     const data = await r.json();
-    if (r.ok) render(data);
+    if (r.ok) { field.value = ""; render(data); }
     else $("error").textContent = data.error || "Answer not saved. Check the current question.";
   } catch { $("error").textContent = "Could not confirm your answer. Check the connection."; }
   finally {

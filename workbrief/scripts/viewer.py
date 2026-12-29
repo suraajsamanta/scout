@@ -8,8 +8,13 @@ from pathlib import Path
 TEMPLATE = Path(__file__).resolve().parents[1] / 'assets/index.html'
 
 
+def visible(state, live=True):
+    # File fingerprints and repository metadata stay in the local journal.
+    return dict(state, live=live, context={'line': state.get('context', {}).get('line', '')})
+
+
 def render(state, live):
-    payload = json.dumps(dict(state, live=live)).replace('<', r'\u003c')
+    payload = json.dumps(visible(state, live)).replace('<', r'\u003c')
     return TEMPLATE.read_text(encoding='utf8').replace('__STATE__', payload, 1)
 
 
@@ -41,7 +46,7 @@ def server(read, submit):
             if self.path == root:
                 self.send(render(read(), True))
             elif self.path == root + 'state':
-                self.send(dict(read(), live=True))
+                self.send(visible(read()))
             else:
                 self.send_error(404)
 
@@ -57,7 +62,7 @@ def server(read, submit):
                 if (not isinstance(data, dict) or type(data.get('rev')) is not int
                         or not isinstance(data.get('answer'), str)):
                     raise ValueError('Invalid response.')
-                self.send(dict(submit(data['rev'], data['answer']), live=True))
+                self.send(visible(submit(data['rev'], data['answer'])))
             except ValueError as exc:
                 self.send({'error': str(exc)}, 409)
 

@@ -38,6 +38,32 @@ const run = (...args) => execFileSync('python3',[cli,...args],{cwd,encoding:'utf
     await page.getByText(ask[0]).waitFor();
     assert.equal(await page.locator('#flow li').count(),3);
     assert.equal(await page.evaluate(()=>window.unsafe),undefined);
+    run('decision','Keep the queue','Avoid losing retries','Direct calls risk timeouts','Latency increases');
+    run('task','Trace','pending','--owner','Reviewer');
+    run('task','Confirm','pending','--after','Trace');
+    const edges=['Client|Queue|Submit|Create a job','Queue|Bank|Dispatch|Send the request'];
+    for(const type of ['sequence','architecture','flow']){
+      run('diagram',type,...edges);
+      await page.locator(({sequence:'.lanes',architecture:'.links',flow:'#drawing > .steps'})[type]).first().waitFor();
+      await page.locator('#next').click();
+      assert.match(await page.locator('#caption').innerText(),/Send the request/);
+      if(type==='architecture'){
+        await page.locator('.steps button').filter({hasText:'Client'}).click();
+        assert.equal(await page.locator('.links:visible').count(),1);
+      }
+      await page.setViewportSize({width:390,height:850});
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    }
+    await page.locator('#decisionCount').click();
+    await page.locator('#record summary').click();
+    await page.getByText('Why · Avoid losing retries').waitFor();
+    await page.locator('#taskCount').click();
+    await page.getByText('Depends on · Trace').waitFor();
+    await page.locator('textarea').fill('Where are we?');
+    await page.locator('textarea').press('Enter');
+    await page.locator('#message').filter({hasText:'0/2 tasks'}).waitFor();
+    assert.equal(JSON.parse(run('show')).count,0);
+    assert.equal(await page.locator('textarea').inputValue(),'');
     const file=run('export');
     for(const width of [390,1200]){
       await page.setViewportSize({width,height:850});
