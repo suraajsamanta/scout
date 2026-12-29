@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Workbrief</title>
+<style>
+:root {
+  --paper:#faf9f4; --rail:#f1f0e9; --ink:#242b25; --muted:#62655c;
+  --rule:#d8d9ce; --green:#28543e; --leaf:#e5edde; --ochre:#875314;
+  --mono:ui-monospace,"SFMono-Regular",Consolas,monospace;
+  --serif:"Iowan Old Style","Palatino Linotype",Georgia,serif;
+}
+* { box-sizing:border-box }
+body { margin:0; background:var(--paper); color:var(--ink); font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; overflow-wrap:anywhere }
+[hidden] { display:none !important }
+button, textarea { font:inherit; color:inherit }
+button { background:none; border:0; padding:0; text-align:left }
+button, summary { cursor:pointer }
+button:disabled { cursor:wait; opacity:.65 }
+button:focus-visible, summary:focus-visible, textarea:focus-visible { outline:3px solid #b77932; outline-offset:3px }
+h1,h2,p,ol { margin:0 }
+header { height:68px; display:flex; align-items:center; justify-content:space-between; padding:0 clamp(18px,3vw,50px); border-bottom:1px solid var(--rule) }
+.brand, .controls, .status, .stamp, .stage, #sound, .row, .label { display:flex; align-items:center; gap:10px }
+.brand { color:var(--green); font: bold 25px var(--serif); letter-spacing:-1.3px }
+.controls { gap:22px }
+.status,#sound { font-size:13px; gap:7px; color:var(--muted) }
+.status:before,.stamp:before { content:""; flex:none; height:7px; width:7px; background:currentColor; border-radius:50% }
+.status.online, #sound:hover,#sound[aria-pressed=true] { color:var(--green) }
+#sound { padding:5px 9px; border-radius:5px; border:1px solid var(--rule) }
+#sound[aria-pressed=true] .slash { display:none }
+.layout { display:grid; grid-template-columns:clamp(237px,23vw,318px) minmax(0,1fr); min-height:calc(100vh - 68px) }
+aside { background:var(--rail); border-right:1px solid var(--rule); padding:34px clamp(21px,2.8vw,46px) }
+.small, .label, .stamp, .badge { font: 600 11px/1.4 var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--muted) }
+h2 { font:normal 23px/1.2 var(--serif); margin:10px 0 4px; letter-spacing:-.4px }
+#scenario, #empty, .hint { font-size:13px; color:var(--muted) }
+#stages { margin:28px 0; display:grid; gap:3px }
+.stage { color:var(--muted); gap:14px; font-size:14px; padding:10px 12px; margin-inline:-12px; border-radius:5px }
+.stage span { font:12px var(--mono) }
+.stage[data-current] { color:var(--green); background:#dee7d9; font-weight:600 }
+.stage[data-seen]:after { content:"✓"; margin-left:auto; color:var(--green) }
+#journal { border-top:1px solid var(--rule); padding-top:20px }
+#journal>summary { margin-bottom:12px }
+#entries details { font-size:13px; border-bottom:1px solid var(--rule); padding:10px 0 }
+#entries summary:hover, #journal>summary:hover { color:var(--green) }
+#entries .small { display:block; font-size:10px; margin:0 0 4px }
+#entries p { margin:8px 0; white-space:pre-line; color:var(--green); font-weight:500 }
+main { width:min(88%,820px); margin:0 auto; padding:36px 0 60px; min-width:0 }
+#brief { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr)); gap:20px; padding-bottom:26px; margin-bottom:30px; border-bottom:1px solid var(--rule) }
+.label { color:var(--green); gap:7px }
+.copy { white-space:pre-wrap; margin-top:7px; font-size:14px }
+.clamp { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden }
+.expand { text-decoration:underline; text-underline-offset:3px; font-size:12px; margin-top:6px; color:var(--green) }
+.row { justify-content:space-between; flex-wrap:wrap }
+.stamp { color:var(--green) }
+.attention { color:var(--ochre); padding:5px 9px; background:#f7ead3; border-radius:4px }
+h1 { font:normal clamp(27px,3.05vw,41px)/1.16 var(--serif); margin:14px 0 22px; letter-spacing:-.035em; text-wrap:pretty; white-space:pre-line }
+h1:focus { outline:0 }
+#evidence { margin-bottom:18px }
+#notes { margin:0 0 20px; white-space:pre-wrap }
+#flow { list-style:none; display:flex; flex-wrap:wrap; align-items:stretch; gap:24px; padding:20px; border:1px solid var(--rule); border-radius:6px; background:radial-gradient(#dcdfd4 .8px,transparent 1px) 0 0/12px 12px; margin-bottom:22px }
+#flow li { display:flex; align-items:center; position:relative; min-width:0; max-width:100%; padding:8px 12px; background:var(--paper); border:1px solid #93a791; border-radius:4px; font:13px/1.4 var(--mono) }
+#flow li+li:before { content:"→"; position:absolute; left:-19px; color:var(--green) }
+#choices { display:grid; gap:9px }
+.choice { border:1px solid var(--rule); background:#fffefa; padding:15px 18px; border-radius:7px; display:grid; gap:14px; grid-template-columns:auto minmax(0,1fr); align-items:center; width:100% }
+.choice b { font-weight:600 }
+.choice.recommended { background:#f1f5ed; border-color:#9aac94 }
+button.choice:hover { background:var(--leaf); border-color:var(--green) }
+.number { display:grid; place-items:center; border:1px solid var(--rule); background:var(--paper); color:var(--muted); border-radius:4px; font:13px var(--mono); width:28px; height:28px }
+.recommended .number, button.choice:hover .number { background:var(--green); color:white; border-color:var(--green) }
+.badge { display:inline-block; margin-left:8px; font-size:10px; color:var(--green); letter-spacing:.04em }
+.explain { color:var(--muted); font-size:14px }
+form { margin-top:17px; display:flex; align-items:flex-end; gap:10px }
+textarea { flex:1; min-width:0; resize:vertical; border:1px solid #c6c8bd; padding:10px 12px; border-radius:5px; background:transparent }
+textarea::placeholder { color:var(--muted) }
+form button { background:var(--green); color:white; border-radius:5px; padding:11px 18px }
+form button:hover { background:#183c2b }
+.hint, #error { margin-top:15px }
+#error { color:#943928 }
+@media(max-width:760px) {
+  header { height:58px }
+  .brand { font-size:22px; gap:6px }
+  .controls { gap:12px }
+  #sound span { display:none }
+  #sound { padding:8px }
+  .layout { display:flex; flex-direction:column }
+  aside { border:0; border-bottom:1px solid var(--rule); padding:17px 5% }
+  #session { display:none }
+  h2 { font-size:19px; margin:0 }
+  #stages { display:flex; margin:14px 0 0; justify-content:space-between; gap:0 }
+  .stage { margin:0; padding:6px 4px; font-size:12px }
+  .stage span,.stage[data-seen]:after { display:none }
+  #journal { padding:10px 0 0; border:0 }
+  #journal>summary { margin:0 }
+  main { width:90%; padding-top:22px }
+  #brief { gap:12px; margin-bottom:20px; padding-bottom:18px }
+  .choice { gap:10px; padding:13px 10px }
+  textarea { font-size:16px }
+  #flow { flex-direction:column }
+  #flow li+li:before { content:"↓"; left:50%; top:-22px }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg aria-hidden="true" width="29" height="29" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+      <path d="M2 5l13 5 13-5v17l-13 5-13-5zM15 10v17M6 3l9 3.5L24 3"/><path d="M6 12l5 2m-5 3 5 2"/>
+    </svg>Workbrief
+  </div>
+  <div class="controls">
+    <div id="status" role="status" class="status"></div>
+    <button id="sound" type="button" aria-pressed="false" aria-label="Check-in chime" title="Toggle check-in chime">
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 14h14c-4-3 1-11-7-11S7 11 3 14Zm5 3q2 2 4 0M10 2v1"/><path class="slash" d="M2 2l16 16"/>
+      </svg>
+      <span>Sound off</span>
+    </button>
+  </div>
+</header>
+<div class="layout">
+  <aside>
+    <div class="small" id="session"></div>
+    <h2 id="title"></h2>
+    <div id="scenario"></div>
+    <div id="stages" aria-label="Stages"></div>
+    <details id="journal">
+      <summary class="small" id="count">Decisions</summary>
+      <div id="entries"></div>
+    </details>
+  </aside>
+  <main>
+    <section id="brief" aria-label="Working brief"></section>
+    <section aria-labelledby="question">
+      <div aria-live="polite" aria-atomic="true">
+        <div class="row">
+          <div id="kind" class="stamp"></div>
+          <div id="progress" class="small"></div>
+        </div>
+        <h1 id="question" tabindex="-1"></h1>
+      </div>
+      <details id="evidence"><summary>Notes and evidence</summary><p id="notes"></p></details>
+      <ol id="flow" aria-label="Flow"></ol>
+      <div id="choices"></div>
+      <form id="custom">
+        <textarea rows="1" required aria-label="Your answer" placeholder="Your own answer…"></textarea>
+        <button>Send ↗</button>
+      </form>
+      <p id="error" role="alert"></p>
+      <p class="hint" id="hint"></p>
+    </section>
+  </main>
+</div>
+<script>
+"use strict";
+const initial = {"id": "001", "title": "Invoice tracking", "stage": "Understand", "scenario": "System comprehension", "summary": "An invoice enters through the billing form and lands in the invoices table.", "plan": "Trace one save, then check what happens if it fails.", "notes": "Illustrative example. The diagram shows a fictional billing system.", "flow": ["Billing form", "Validate", "Save invoice", "Receipt"], "history": [{"stage": "Define", "kind": "depth", "question": "How many questions for Define?", "answer": "1"}, {"stage": "Define", "kind": "question", "question": "Which part should we trace?", "answer": "Save"}, {"stage": "Define", "kind": "review", "question": "Review Define. What next?", "answer": "Continue"}, {"stage": "Understand", "kind": "depth", "question": "How many questions for Understand?", "answer": "3"}], "rev": 10, "count": 0, "limit": 3, "approved": false, "depthSet": true, "live": false, "kind": "question", "question": "Which part should we inspect first?", "options": [{"label": "Storage", "detail": "See exactly which fields get saved."}, {"label": "Validation", "detail": "Check what happens to incomplete invoices."}, {"label": "Receipt", "detail": "Trace the response back to the user."}], "recommended": 1, "progress": "1 / 3"};
+const $ = id => document.getElementById(id);
+const field = document.querySelector("textarea");
+const stages = ["Define","Understand","Design","Plan","Build"];
+let current, audio, sending = false;
+const live = initial.live === true;
+function el(tag, text, cls) {
+  const node = document.createElement(tag);
+  node.textContent = text ?? "";
+  if (cls) node.className = cls;
+  return node;
+}
+function chime() {
+  if (!audio || $("sound").getAttribute("aria-pressed") !== "true") return;
+  const tone = audio.createOscillator(), gain = audio.createGain(), t = audio.currentTime;
+  tone.frequency.value = 810;
+  gain.gain.setValueAtTime(0,t);
+  gain.gain.linearRampToValueAtTime(.09,t+.012);
+  gain.gain.exponentialRampToValueAtTime(.0001,t+.58);
+  tone.connect(gain).connect(audio.destination);
+  tone.start(t);
+  tone.stop(t+.6);
+}
+$("sound").onclick = async function() {
+  const on = this.getAttribute("aria-pressed") !== "true";
+  try {
+    if (on) {
+      audio ??= new AudioContext();
+      await audio.resume();
+    }
+    this.setAttribute("aria-pressed", String(on));
+    this.querySelector("span").textContent = on ? "Sound on" : "Sound off";
+    if (on) chime();
+  } catch { $("error").textContent = "This browser could not enable sound."; }
+};
+function brief(label, text) {
+  if (!text) return;
+  const block = el("div"), copy = el("p",text,"copy clamp"), more = el("button","Show more","expand");
+  block.append(el("div",label,"label"),copy,more);
+  $("brief").append(block);
+  more.setAttribute("aria-expanded","false");
+  more.onclick = () => {
+    const expanded = !copy.classList.toggle("clamp");
+    more.setAttribute("aria-expanded",String(expanded));
+    more.textContent = expanded ? "Show less" : "Show more";
+  };
+  requestAnimationFrame(() => { more.hidden = copy.scrollHeight <= copy.clientHeight + 1; });
+}
+function render(s) {
+  if (current && s.rev <= current.rev) return;
+  const changed = !!current && (current.kind !== s.kind || current.question !== s.question ||
+    current.stage !== s.stage || current.history.length !== s.history.length ||
+    JSON.stringify(current.options) !== JSON.stringify(s.options));
+  current = s;
+  $("error").textContent = "";
+  if (changed || s.control) field.value = "";
+  document.title = (s.title || "Session") + " · Workbrief";
+  $("session").textContent = "Session " + s.id;
+  $("title").textContent = s.title || "New session";
+  $("scenario").textContent = s.scenario;
+  const history = s.history || [];
+  $("stages").replaceChildren(...stages.map((name,i) => {
+    const item = el("div",null,"stage");
+    item.append(el("span","0"+(i+1)),name);
+    if (name === s.stage) {
+      item.dataset.current = "";
+      item.setAttribute("aria-current","step");
+    } else if (history.some(h => h.stage === name)) item.dataset.seen = "";
+    return item;
+  }));
+  $("count").textContent = "Decisions (" + history.length + ")";
+  $("journal").hidden = !history.length;
+  $("entries").replaceChildren(...history.slice().reverse().map(h => {
+    const entry = el("details");
+    entry.append(el("summary",h.question),el("p",h.answer),el("span",h.stage,"small"));
+    return entry;
+  }));
+  $("brief").replaceChildren();
+  brief("What we know",s.summary);
+  brief("Plan",s.plan);
+  $("brief").hidden = !$("brief").childElementCount;
+  const kind = {scenario:"Start here",depth:"Question depth",review:"Review",approval:"Approval needed",milestone:"Check-in",waiting:"In progress",done:"Complete"};
+  const alert = ["milestone","approval","review"].includes(s.kind);
+  $("kind").textContent = [s.stage,kind[s.kind]].filter(Boolean).join(" · ") || "Question";
+  $("kind").classList.toggle("attention",alert);
+  $("progress").textContent = s.progress;
+  $("question").textContent = s.question || (s.kind === "done" ? "Session complete" : "Waiting for the next step…");
+  $("notes").textContent = s.notes;
+  $("evidence").hidden = !s.notes;
+  $("flow").replaceChildren(...(s.flow || []).map(step => el("li",step)));
+  $("flow").hidden = !$("flow").childElementCount;
+  const active = !["done","waiting"].includes(s.kind);
+  const enabled = live && active;
+  $("choices").replaceChildren(...(s.options || []).map(({label,detail},i) => {
+    const choice = el(enabled ? "button" : "div",null,"choice");
+    const text = el("span");
+    const depth = s.kind === "depth";
+    if (!depth) text.append(el("b",label));
+    else text.append(el("b",detail));
+    if (s.recommended === i+1) {
+      choice.classList.add("recommended");
+      text.append(el("span","Recommended","badge"));
+    }
+    if (detail && !depth) text.append(el("span"," - "+detail,"explain"));
+    choice.append(el("span",depth ? label : i+1,"number"),text);
+    if (enabled) choice.onclick = () => submit(label,s.rev);
+    return choice;
+  }));
+  $("custom").hidden = !enabled;
+  field.placeholder = s.kind === "depth" ? "Any positive number or infinity" : "Your own answer…";
+  $("hint").textContent = !live ? "Read-only snapshot. Continue in your terminal." :
+    s.kind === "waiting" ? "This page updates automatically while your agent is connected." :
+    active ? "Choose an option, write your own answer, or respond in the terminal." : "";
+  if (s.control) $("hint").textContent = "Sent to your agent · " + s.control;
+  if (changed && active) {
+    if (alert) chime();
+    if (!$("journal").contains(document.activeElement)) $("question").focus();
+  }
+}
+function status(ok) {
+  $("status").classList.toggle("online",live && ok);
+  $("status").textContent = !live ? "Snapshot" : ok ? "Live" : "Reconnecting…";
+}
+async function refresh() {
+  try {
+    const r = await fetch("state",{cache:"no-store"});
+    if (!r.ok) throw Error();
+    render(await r.json());
+    status(true);
+  } catch { status(false); }
+  setTimeout(refresh,1200);
+}
+async function submit(answer, rev) {
+  if (sending || rev !== current.rev || !answer.trim()) return;
+  sending = true;
+  const controls = document.querySelectorAll("#choices button, form button, textarea");
+  controls.forEach(c => c.disabled = true);
+  try {
+    const r = await fetch("answer",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({rev,answer})});
+    const data = await r.json();
+    if (r.ok) render(data);
+    else $("error").textContent = data.error || "Answer not saved. Check the current question.";
+  } catch { $("error").textContent = "Could not confirm your answer. Check the connection."; }
+  finally {
+    sending = false;
+    controls.forEach(c => c.disabled = false);
+  }
+}
+$("custom").onsubmit = e => { e.preventDefault(); submit(field.value.trim(),current.rev); };
+field.onkeydown = e => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("custom").requestSubmit(); }
+};
+$("sound").hidden = !live;
+$("journal").open = matchMedia("(min-width:761px)").matches;
+render(initial);
+status(true);
+if (live) setTimeout(refresh,1000);
+</script>
+</body>
+</html>
