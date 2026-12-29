@@ -8,6 +8,15 @@ Workbrief helps you and your coding agent figure out what happened, pick a fix, 
 
 Because I needed a streamlined way to turn a rough idea into working software with my coding agent and stay in the loop on the decisions that matter.
 
+## How does it work?
+
+Tell Workbrief what you want to build, understand, or fix. Your agent looks through the project, then asks one question at a time.
+
+- **Set the pace.** Pick a question count for each stage or say “infinite” to keep digging.
+- **Make the call.** Pick an option, ask why the agent recommends it, or write your own answer.
+- **See the big picture.** Say “visualize” to see diagrams, decisions, and the plan as it takes shape.
+- **Give the go-ahead.** Agree on how to test the result and approve the plan before coding starts.
+
 ## Paste this into Claude Code or Codex
 
 ```text
