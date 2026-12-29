@@ -4,6 +4,10 @@ One click. Two pizzas. Somewhere, a retry went rogue.
 
 Workbrief helps you and your coding agent figure out what happened, pick a fix, and test it. One question at a time.
 
+## Why
+
+Because I needed a streamlined way to turn a rough idea into working software with my coding agent and stay in the loop on the decisions that matter.
+
 ## Paste this into Claude Code or Codex
 
 ```text
