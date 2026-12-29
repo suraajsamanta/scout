@@ -26,6 +26,11 @@ const run = (...args) => execFileSync('python3',[cli,...args],{cwd,encoding:'utf
       AudioContext.prototype.createOscillator=function(){window.chimes++;return make.call(this)};
     });
     await page.goto(url);
+    async function checkOrder(selector){
+      await page.evaluate(()=>Promise.allSettled(document.getAnimations().map(a=>a.finished)));
+      assert(await page.evaluate(sel=>document.querySelector(sel).getBoundingClientRect().bottom <=
+        document.querySelector('#question').getBoundingClientRect().top,selector));
+    }
     await page.locator('#sound').click();
     await page.locator('.choice').filter({hasText:'Debugging'}).click();
     await page.locator('textarea').fill('infinite');
@@ -38,6 +43,9 @@ const run = (...args) => execFileSync('python3',[cli,...args],{cwd,encoding:'utf
     await page.getByText(ask[0]).waitFor();
     assert.equal(await page.locator('#flow li').count(),3);
     assert.equal(await page.evaluate(()=>window.unsafe),undefined);
+    await checkOrder('#flow');
+    const box=page.getByLabel('Or write your own answer');
+    await box.fill('A saved draft');
     run('decision','Keep the queue','Avoid losing retries','Direct calls risk timeouts','Latency increases');
     run('task','Trace','pending','--owner','Reviewer');
     run('task','Confirm','pending','--after','Trace');
@@ -45,6 +53,8 @@ const run = (...args) => execFileSync('python3',[cli,...args],{cwd,encoding:'utf
     for(const type of ['sequence','architecture','flow']){
       run('diagram',type,...edges);
       await page.locator(({sequence:'.lanes',architecture:'.links',flow:'#drawing > .steps'})[type]).first().waitFor();
+      await checkOrder('#diagram');
+      assert.equal(await box.inputValue(),'A saved draft');
       await page.locator('#next').click();
       assert.match(await page.locator('#caption').innerText(),/Send the request/);
       if(type==='architecture'){
@@ -69,7 +79,7 @@ const run = (...args) => execFileSync('python3',[cli,...args],{cwd,encoding:'utf
       await page.setViewportSize({width,height:850});
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     }
-    if(process.env.PREVIEW) await page.screenshot({path:process.env.PREVIEW});
+    if(process.env.PREVIEW) await page.screenshot({path:process.env.PREVIEW,fullPage:true});
     await page.locator('.choice').first().click();
     await page.waitForSelector('textarea',{state:'hidden'});
     assert.equal(JSON.parse(run('show')).history.at(-1).answer,'Logs');
@@ -77,9 +87,19 @@ const run = (...args) => execFileSync('python3',[cli,...args],{cwd,encoding:'utf
     run('ask','Check the finding?',...ask.slice(1),'--kind','milestone');
     await page.getByText('Check the finding?').waitFor();
     assert(await page.evaluate(()=>window.chimes)>before);
-    run('answer','Continue');
+    await box.fill('Compare both');
+    await box.press('Shift+Enter');
+    await box.pressSequentially('before deciding.');
+    await page.locator('#send').click();
     await page.waitForSelector('textarea',{state:'hidden'});
+    assert.equal(JSON.parse(run('show')).history.at(-1).answer,'Compare both\nbefore deciding.');
+    await page.emulateMedia({reducedMotion:'reduce'});
     await page.goto('file://'+file);
+    await page.locator('#next').click();
+    assert.equal(await page.evaluate(()=>document.getAnimations().length),0);
+    await box.fill('A different idea');
+    assert.equal(await page.locator('#send').innerText(),'Copy');
+    await checkOrder('#diagram');
     assert.equal(await page.locator('#choices button').count(),0);
     assert.equal(await page.locator('.choice').count(),3);
     assert.deepEqual(errors,[]);

@@ -14,7 +14,7 @@ Without **focus**, the skill prefers one native selector at a time. Host applica
 
 Use arrows or a number and Enter to answer, Tab to type, m to mute, q to close. At the depth prompt, type a positive count or “infinite”. Use “move on” to end that stage. Try “why?”, “let’s talk about it more”, “summarize”, “back” or “visualize”. Say “resume” to your agent to continue later.
 
-**Visualize** opens a local dashboard. Enable Sound once to hear milestone chimes. The browser and terminal share a single question and reject stale answers. Stop the server with Ctrl+C if you started it yourself. For a read-only HTML copy, run `~/workbrief/brief export`.
+**Visualize** opens a local dashboard. Visuals appear above the question. Choose a suggestion or type your own answer below the choices. Press Enter to send or Shift+Enter for a new line. The offline preview lets you copy a draft. Enable Sound once to hear milestone chimes. The browser and terminal share a single question and reject stale answers. Stop the server with Ctrl+C if you started it yourself. For a read-only HTML copy, run `~/workbrief/brief export`.
 
 ## How sessions work
 

@@ -71,8 +71,15 @@ button.choice:hover { background:var(--leaf); border-color:var(--green) }
 .recommended .number, button.choice:hover .number { background:var(--green); color:white; border-color:var(--green) }
 .badge { display:inline-block; margin-left:8px; font-size:10px; color:var(--green); letter-spacing:.04em }
 .explain { color:var(--muted); font-size:14px }
-form { margin-top:17px; display:flex; align-items:flex-end; gap:10px }
-textarea { flex:1; min-width:0; resize:vertical; border:1px solid #c6c8bd; padding:10px 12px; border-radius:5px; background:transparent }
+form { margin-top:20px }
+form label { display:block; font-weight:600; margin-bottom:8px }
+.composer { display:flex; align-items:flex-end; gap:10px }
+#visuals { display:flow-root }
+@media (prefers-reduced-motion:no-preference) {
+  button, textarea, .number, .stage { transition:background-color .18s, color .18s, border-color .18s }
+  #drawing { scroll-behavior:smooth }
+}
+textarea { flex:1; min-width:0; resize:vertical; border:1px solid #c6c8bd; padding:10px 12px; border-radius:6px; background:#fffefa }
 textarea::placeholder { color:var(--muted) }
 form button { background:var(--green); color:white; border-radius:5px; padding:11px 18px }
 form button:hover { background:#183c2b }
@@ -162,14 +169,7 @@ form button:hover { background:#183c2b }
       <div id="grid"></div>
     </details>
     <p id="message" role="status"></p>
-    <section aria-labelledby="question">
-      <div aria-live="polite" aria-atomic="true">
-        <div class="row">
-          <div id="kind" class="stamp"></div>
-          <div id="progress" class="small"></div>
-        </div>
-        <h1 id="question" tabindex="-1"></h1>
-      </div>
+    <div id="visuals">
       <details id="evidence"><summary>Notes and evidence</summary><p id="notes"></p></details>
       <ol id="flow" aria-label="Flow"></ol>
       <section id="diagram">
@@ -184,10 +184,22 @@ form button:hover { background:#183c2b }
         <div id="drawing"></div>
         <div id="caption" aria-live="polite"></div>
       </section>
+    </div>
+    <section aria-labelledby="question">
+      <div aria-live="polite" aria-atomic="true">
+        <div class="row">
+          <div id="kind" class="stamp"></div>
+          <div id="progress" class="small"></div>
+        </div>
+        <h1 id="question" tabindex="-1"></h1>
+      </div>
       <div id="choices"></div>
       <form id="custom">
-        <textarea rows="1" required aria-label="Your answer" placeholder="Your own answer…"></textarea>
-        <button>Send ↗</button>
+        <label for="answer">Or write your own answer</label>
+        <div class="composer">
+          <textarea id="answer" rows="2" required placeholder="Type a different answer…" aria-describedby="hint"></textarea>
+          <button id="send">Send ↗</button>
+        </div>
       </form>
       <p id="error" role="alert"></p>
       <p class="hint" id="hint"></p>
@@ -271,6 +283,24 @@ function workspace(s) {
   $("message").textContent = [s.delegated && !s.message?.includes("delegated") ? "Routine choices delegated" : "",s.message].filter(Boolean).join(" · ");
   $("message").hidden = !$("message").textContent;
 }
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+function reveal(node) {
+  if (!reduced.matches && node.animate)
+    node.animate([{opacity:.25,transform:"translateY(4px)"},{opacity:1,transform:"none"}],
+                 {duration:200,easing:"ease-out"});
+}
+// Keep the question moving with the panel when a diagram changes height.
+function updateVisuals(change) {
+  const panel = $("visuals");
+  const before = panel.getBoundingClientRect().height;
+  panel.getAnimations?.().forEach(a => a.cancel());
+  change();
+  if (!current || reduced.matches || !panel.animate) return;
+  const after = panel.getBoundingClientRect().height;
+  if (before !== after)
+    panel.animate([{height:before+"px",overflow:"clip"},{height:after+"px",overflow:"clip"}],
+                  {duration:240,easing:"cubic-bezier(.2,.7,.25,1)"});
+}
 function diagram(data) {
   const edges = data?.edges || [];
   $("diagram").hidden = !edges.length;
@@ -283,19 +313,23 @@ function diagram(data) {
   const buttons = [];
   function action(text,i) {
     const button = el("button",text);
-    button.onclick = () => select(i);
+    button.onclick = () => updateVisuals(() => select(i));
     buttons.push(button);
     return button;
   }
   function select(i) {
     const edge = edges[i];
-    if (buttons[i].parentElement.hidden) graph.querySelector(".steps button").click();
+    if (buttons[i].parentElement.hidden) {
+      graph.querySelectorAll(".links").forEach(row => row.hidden = false);
+      graph.querySelectorAll(".steps button").forEach((b,j) => b.setAttribute("aria-pressed",String(!j)));
+    }
     buttons.forEach((b,j) => b.setAttribute("aria-pressed",String(i === j)));
     $("caption").replaceChildren(el("strong",edge.source+" → "+edge.target+" · "+edge.label));
     if (edge.detail) $("caption").append(el("p",edge.detail));
+    reveal($("caption"));
     $("position").textContent = (i+1)+" / "+edges.length;
-    $("previous").onclick = () => select((i+edges.length-1)%edges.length);
-    $("next").onclick = () => select((i+1)%edges.length);
+    $("previous").onclick = () => updateVisuals(() => select((i+edges.length-1)%edges.length));
+    $("next").onclick = () => updateVisuals(() => select((i+1)%edges.length));
     const b = buttons[i].getBoundingClientRect(), bounds = box.getBoundingClientRect();
     if (b.bottom > bounds.bottom || b.top < bounds.top) box.scrollTop += b.top-bounds.top-30;
     if (b.right > bounds.right || b.left < bounds.left) box.scrollLeft += b.left-bounds.left-10;
@@ -328,12 +362,13 @@ function diagram(data) {
     for (const name of [null,...names]) {
       const filter = el("button",name ?? "All connections");
       filter.setAttribute("aria-pressed",String(name===null));
-      filter.onclick = () => {
+      filter.onclick = () => updateVisuals(() => {
         for (const f of focus.children) f.setAttribute("aria-pressed",String(f === filter));
         const matches = edges.map(e => !name || [e.source,e.target].includes(name));
         buttons.forEach((b,i) => b.parentElement.hidden = !matches[i]);
         select(matches.indexOf(true));
-      };
+        reveal(links);
+      });
       focus.append(filter);
     }
   } else {
@@ -350,11 +385,25 @@ function render(s) {
   const changed = !!current && (current.kind !== s.kind || current.question !== s.question ||
     current.stage !== s.stage || current.history.length !== s.history.length ||
     JSON.stringify(current.options) !== JSON.stringify(s.options));
-  if (!current || JSON.stringify(current.diagram) !== JSON.stringify(s.diagram)) diagram(s.diagram);
+  const newDiagram = !current || JSON.stringify(current.diagram) !== JSON.stringify(s.diagram);
+  const newFlow = !current || JSON.stringify(current.flow) !== JSON.stringify(s.flow);
+  if (newDiagram || newFlow || current.notes !== s.notes) updateVisuals(() => {
+    $("notes").textContent = s.notes;
+    $("evidence").hidden = !s.notes;
+    if (newDiagram) {
+      diagram(s.diagram);
+      if (current && s.diagram) reveal($("diagram"));
+    }
+    if (newFlow) {
+      $("flow").replaceChildren(...(s.flow || []).map(step => el("li",step)));
+      $("flow").hidden = !$("flow").childElementCount;
+      if (current && !$("flow").hidden) reveal($("flow"));
+    }
+  });
   current = s;
   workspace(s);
   $("error").textContent = "";
-  if (changed || s.control) field.value = "";
+  if (changed) field.value = "";
   document.title = (s.title || "Session") + " · Workbrief";
   $("session").textContent = "Session " + s.id;
   $("title").textContent = s.title || "New session";
@@ -387,10 +436,6 @@ function render(s) {
   $("kind").classList.toggle("attention",alert);
   $("progress").textContent = s.progress;
   $("question").textContent = s.question || (s.kind === "done" ? "Session complete" : "Waiting for the next step…");
-  $("notes").textContent = s.notes;
-  $("evidence").hidden = !s.notes;
-  $("flow").replaceChildren(...(s.flow || []).map(step => el("li",step)));
-  $("flow").hidden = !$("flow").childElementCount;
   const active = !["done","waiting"].includes(s.kind);
   const enabled = live && active;
   $("choices").replaceChildren(...(s.options || []).map(({label,detail},i) => {
@@ -408,15 +453,24 @@ function render(s) {
     if (enabled) choice.onclick = () => submit(label,s.rev);
     return choice;
   }));
-  $("custom").hidden = !enabled;
-  field.placeholder = s.kind === "depth" ? "Any positive number or infinity" : "Your own answer…";
-  $("hint").textContent = !live ? "Read-only snapshot. Continue in your terminal." :
+  $("custom").hidden = !active;
+  $("send").textContent = live ? "Send ↗" : "Copy";
+  field.placeholder = s.kind === "depth" ? "Any positive number or infinity" : "Type a different answer…";
+  $("hint").textContent = !live ? "Offline preview. Copy your answer into your session to submit it." :
     s.kind === "waiting" ? "This page updates automatically while your agent is connected." :
-    active ? "Choose an option, write your own answer, or respond in the terminal." : "";
+    active ? "Enter to send · Shift + Enter for a new line" : "";
   if (s.control) $("hint").textContent = "Sent to your agent · " + s.control;
   if (changed && active) {
     if (alert) chime();
-    if (!$("journal").contains(document.activeElement)) $("question").focus();
+    reveal($("question"));
+    reveal($("choices"));
+    if (!$("journal").contains(document.activeElement)) {
+      const question = $("question");
+      question.focus({preventScroll:true});
+      const rect = question.getBoundingClientRect();
+      if (rect.bottom < 0 || rect.top > innerHeight)
+        question.scrollIntoView({block:"center",behavior:reduced.matches ? "instant" : "smooth"});
+    }
   }
 }
 function status(ok) {
@@ -448,7 +502,19 @@ async function submit(answer, rev) {
     controls.forEach(c => c.disabled = false);
   }
 }
-$("custom").onsubmit = e => { e.preventDefault(); submit(field.value.trim(),current.rev); };
+$("custom").onsubmit = async e => {
+  e.preventDefault();
+  const text = field.value.trim();
+  if (!text) return field.focus();
+  if (live) return submit(text,current.rev);
+  try {
+    await navigator.clipboard.writeText(text);
+    $("hint").textContent = "Copied. Paste your answer into your session.";
+  } catch {
+    field.select();
+    $("hint").textContent = "Use ⌘C or Ctrl+C to copy your answer.";
+  }
+};
 field.onkeydown = e => {
   if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("custom").requestSubmit(); }
 };
