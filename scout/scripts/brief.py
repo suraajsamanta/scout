@@ -1,4 +1,4 @@
-"""Single-project Workbrief session commands. Only the host agent makes decisions."""
+"""Single-project Scout session commands. Only the host agent makes decisions."""
 import argparse
 import fcntl
 import json
@@ -22,7 +22,11 @@ SCENARIOS = [
     'Optimization - Improve a measurable outcome.',
     'Exploration - Test an idea.',
 ]
-ROOT = Path('.workbrief/sessions')
+ROOT = Path('.scout/sessions')
+# Keep a project's session IDs and lock together when upgrading.
+legacy = Path('.workbrief/sessions')
+if not ROOT.exists() and legacy.is_dir():
+    ROOT = legacy
 
 
 def require(condition, message):
@@ -174,13 +178,17 @@ def save(path, s):
         blocks.append('Plan approved')
     data = json.dumps(s, ensure_ascii=False).replace('<', r'\u003c').replace('>', r'\u003e')
     with tempfile.NamedTemporaryFile('w', dir=ROOT, delete=False, encoding='utf8') as out:
-        out.write('\n\n'.join(blocks) + '\n\n<!-- workbrief ' + data + ' -->\n')
+        out.write('\n\n'.join(blocks) + '\n\n<!-- scout ' + data + ' -->\n')
     os.replace(out.name, path)
     return s
 
 
 def read(path):
-    return json.loads(path.read_text(encoding='utf8').rsplit('<!-- workbrief ', 1)[1].removesuffix(' -->\n'))
+    footer = path.read_text(encoding='utf8').rstrip().split('\n')[-1]
+    for prefix in ('<!-- scout ', '<!-- workbrief '):
+        if footer.startswith(prefix):
+            return json.loads(footer[len(prefix):].removesuffix(' -->'))
+    raise ValueError('Missing session data in ' + str(path))
 
 
 def sessions():

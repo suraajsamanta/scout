@@ -1,3 +1,4 @@
-.workbrief/
+.scout/
 __pycache__/
 .DS_Store
+.workbrief/

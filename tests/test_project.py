@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from workbrief.scripts.project import snapshot, changes
+from scout.scripts.project import snapshot, changes
 
 
 class Overview(unittest.TestCase):
@@ -36,8 +36,8 @@ class Overview(unittest.TestCase):
         self.assertIn("main", first["line"])
         self.assertIn("First checkpoint", changes(None, first))
         self.assertEqual(changes(first, snapshot()), "")
-        Path(".workbrief").mkdir()
-        Path(".workbrief/notes").write_text("ignore me")
+        Path(".scout").mkdir()
+        Path(".scout/notes").write_text("ignore me")
         Path(".env.local").write_text("ignore me")
         self.assertEqual(snapshot(), first)
         Path("code.py").write_text("hidden content")
@@ -51,7 +51,7 @@ class Overview(unittest.TestCase):
         self.assertIn("1 new commit", delta)
         self.assertIn("code.py", delta)
         self.assertNotIn(".env", delta)
-        self.assertNotIn(".workbrief", delta)
+        self.assertNotIn(".scout", delta)
         self.assertNotIn("never expose", delta)
 
     def test_no_filters_hooks_or_home_scan(self):
@@ -62,13 +62,13 @@ class Overview(unittest.TestCase):
         self.assertIn("code.py", snapshot()["dirty"])
         self.assertFalse(Path("executed").exists())
         with patch.object(Path, "home", return_value=Path.cwd()), patch(
-                "workbrief.scripts.project._git", side_effect=AssertionError):
+                "scout.scripts.project._git", side_effect=AssertionError):
             self.assertIn("project folder", snapshot()["line"])
 
     def test_ignore_session_only_commit(self):
         first = snapshot()
-        Path(".workbrief").mkdir()
-        Path(".workbrief/notes").touch()
+        Path(".scout").mkdir()
+        Path(".scout/notes").touch()
         self.commit()
         self.assertEqual(changes(first, snapshot()), "")
 

@@ -1,2 +1,2 @@
 #!/bin/sh
-exec python3 "$(dirname "$0")/workbrief/scripts/brief.py" "$@"
+exec python3 "$(dirname "$0")/scout/scripts/brief.py" "$@"

@@ -1,9 +1,9 @@
 ---
-name: workbrief
-description: "Guide a human through a resumable development interview, from a new idea, system walkthrough, feature, bug, optimization or feasibility question to a reviewed outcome. Use when the user asks for Workbrief or wants an interactive, question-by-question development session."
+name: scout
+description: "Guide a human through a resumable development interview, from a new idea, system walkthrough, feature, bug, optimization or feasibility question to a reviewed outcome. Use when the user asks for Scout or wants an interactive, question-by-question development session."
 ---
 
-# Workbrief
+# Scout
 
 Keep one question in focus. You investigate, adapt and maintain the brief. The human decides scope, tradeoffs and whether to build.
 

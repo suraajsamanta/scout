@@ -14,11 +14,11 @@ import termios
 import time
 import unittest
 
-from workbrief.scripts import screen
+from scout.scripts import screen
 
 
 CLIENT = """
-from workbrief.scripts.screen import run
+from scout.scripts.screen import run
 from pathlib import Path
 import json, sys
 source = Path(sys.argv[1])

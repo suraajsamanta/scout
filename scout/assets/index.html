@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>Workbrief</title>
+<title>Scout</title>
 <style>
 :root {
   --paper:#faf9f4; --rail:#f1f0e9; --ink:#242b25; --muted:#62655c;
@@ -135,7 +135,7 @@ form button:hover { background:#183c2b }
   <div class="brand">
     <svg aria-hidden="true" width="29" height="29" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
       <path d="M2 5l13 5 13-5v17l-13 5-13-5zM15 10v17M6 3l9 3.5L24 3"/><path d="M6 12l5 2m-5 3 5 2"/>
-    </svg>Workbrief
+    </svg>Scout
   </div>
   <div class="controls">
     <div id="status" role="status" class="status"></div>
@@ -404,7 +404,7 @@ function render(s) {
   workspace(s);
   $("error").textContent = "";
   if (changed) field.value = "";
-  document.title = (s.title || "Session") + " · Workbrief";
+  document.title = (s.title || "Session") + " · Scout";
   $("session").textContent = "Session " + s.id;
   $("title").textContent = s.title || "New session";
   $("scenario").textContent = s.scenario;

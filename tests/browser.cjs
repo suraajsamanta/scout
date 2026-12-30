@@ -3,8 +3,8 @@ const {chromium} = require('playwright-core');
 const {execFileSync,spawn} = require('node:child_process');
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 const assert = require('node:assert/strict');
-const cwd = fs.mkdtempSync(path.join(os.tmpdir(),'workbrief-'));
-const cli = path.resolve(__dirname,'../workbrief/scripts/brief.py');
+const cwd = fs.mkdtempSync(path.join(os.tmpdir(),'scout-'));
+const cli = path.resolve(__dirname,'../scout/scripts/brief.py');
 const run = (...args) => execFileSync('python3',[cli,...args],{cwd,encoding:'utf8'}).trim();
 (async () => {
   let live, browser;

@@ -1,8 +1,8 @@
-# Workbrief 🍕
+# Scout 🍕
 
 One click. Two pizzas. Somewhere, a retry went rogue.
 
-Workbrief helps you and your coding agent figure out what happened, pick a fix, and test it. One question at a time.
+Scout helps you and your coding agent figure out what happened, pick a fix, and test it. One question at a time.
 
 ## Why
 
@@ -10,7 +10,7 @@ Because I needed a streamlined way to turn a rough idea into working software wi
 
 ## How does it work?
 
-Tell Workbrief what you want to build, understand, or fix. Your agent looks through the project, then asks one question at a time.
+Tell Scout what you want to build, understand, or fix. Your agent looks through the project, then asks one question at a time.
 
 - **Set the pace.** Pick a question count for each stage or say “infinite” to keep digging.
 - **Make the call.** Pick an option, ask why the agent recommends it, or write your own answer.
@@ -20,10 +20,10 @@ Tell Workbrief what you want to build, understand, or fix. Your agent looks thro
 ## Paste this into Claude Code or Codex
 
 ```text
-Use Workbrief in my current project. If it's already installed, start it.
-Otherwise, clone https://github.com/suraajsamanta/workbrief into ~/workbrief
+Use Scout in my current project. If it's already installed, start it.
+Otherwise, clone https://github.com/suraajsamanta/scout into ~/scout
 or reuse that checkout. Follow docs/guide.md to install it for this client.
-Read workbrief/SKILL.md from the checkout and start in my original project.
+Read scout/SKILL.md from the checkout and start in my original project.
 ```
 
 The full skill needs repo access and Python 3.10+ on macOS or Linux.
@@ -32,7 +32,7 @@ The full skill needs repo access and Python 3.10+ on macOS or Linux.
 
 Say **“visualize”** to trace the order. Pick a suggestion or write your own.
 
-![Workbrief traces a duplicate order from checkout to the kitchen and asks where to investigate first.](docs/images/pizza.png)
+![Scout traces a duplicate order from checkout to the kitchen and asks where to investigate first.](docs/images/pizza.png)
 
 Once you approve the plan, say **“where are we?”** to check progress. Save room for the regression test.
 

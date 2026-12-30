@@ -18,7 +18,7 @@ MARKERS = {
 SECRET = re.compile(r'(^|/)(\.env|\.ssh|\.aws|\.npmrc|\.netrc|id_rsa|id_ed25519)|'
                     r'secret|password|credential|token|\.(key|pem|p12|pfx)$', re.I)
 OID = re.compile('[a-f0-9]{40}(?:[a-f0-9]{24})?')
-SCOPE = ('--', '.', ':(exclude,glob)**/.workbrief/**')
+SCOPE = ('--', '.', ':(exclude,glob)**/.scout/**', ':(exclude,glob)**/.workbrief/**')
 
 
 def _git(*args):
@@ -49,7 +49,7 @@ def _git(*args):
 
 def _safe(path):
     return (path and path.isprintable() and not SECRET.search(path) and len(path) <= 180
-            and not Path(path).is_absolute() and not {'..', '.workbrief'}.intersection(Path(path).parts))
+            and not Path(path).is_absolute() and not {'..', '.scout', '.workbrief'}.intersection(Path(path).parts))
 
 
 def _fingerprint(name):

@@ -1,4 +1,4 @@
-"""Optional full-screen client for a Workbrief session on a POSIX terminal."""
+"""Optional full-screen client for a Scout session on a POSIX terminal."""
 
 import curses
 import sys
@@ -57,7 +57,7 @@ def draw(screen, state, selected, draft, offset, muted, notice):
     progress = clean(state.get("progress"))
     if state.get('delegated'):
         progress += ' · Routine choices delegated'
-    put(0, f"Workbrief  /  {stage}  {progress}", curses.A_BOLD)
+    put(0, f"Scout  /  {stage}  {progress}", curses.A_BOLD)
     for y, field in enumerate(("summary", "plan"), 1):
         fallback = state.get('context', {}).get('line') if field == 'summary' else None
         text = clean(state.get(field) or fallback) or "—"
@@ -205,7 +205,7 @@ def interact(screen, read, submit):
 
 def run(read, submit):
     if not sys.stdin.isatty() or not sys.stdout.isatty():
-        raise ValueError("Open Workbrief screen in an interactive terminal.")
+        raise ValueError("Open Scout screen in an interactive terminal.")
     if hasattr(curses, "set_escdelay"):
         curses.set_escdelay(40)
     try:

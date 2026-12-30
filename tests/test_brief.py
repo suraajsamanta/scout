@@ -72,12 +72,12 @@ class Session(unittest.TestCase):
         self.cli('answer','Continue')
         self.cli('depth','Understand')
         self.cli('answer','1')
-        self.cli('update','--summary','A → B','--flow','A|B','--notes','<!-- workbrief -->')
+        self.cli('update','--summary','A → B','--flow','A|B','--notes','<!-- scout -->')
         self.cli('review','--finish')
         self.cli('answer','Finish')
         self.assertEqual(self.cli('done')['kind'],'done')
         self.assertEqual(self.cli('show')['flow'],['A','B'])
-        md = Path(self.cwd,'.workbrief','sessions','001.md')
+        md = Path(self.cwd,'.scout','sessions','001.md')
         self.assertIn('A → B',md.read_text())
         self.assertEqual(md.stat().st_mode & 0o077,0)
 
@@ -151,3 +151,14 @@ class Session(unittest.TestCase):
         self.assertEqual(s['kind'],'scenario')
         self.cli('checkpoint')
         self.assertEqual(self.cli('resume')['changes'],'')
+
+    def test_legacy_sessions(self):
+        self.cli('new','Original session')
+        base = Path(self.cwd)
+        (base / '.scout').rename(base / '.workbrief')
+        md = base / '.workbrief/sessions/001.md'
+        md.write_text(md.read_text().replace('<!-- scout ', '<!-- workbrief '))
+        self.assertEqual(self.cli('resume')['title'],'Original session')
+        self.assertEqual(self.cli('answer','4')['scenario'],'Debugging')
+        self.assertEqual(self.cli('new')['id'],'002')
+        self.assertEqual(self.cli('--session','001','show')['scenario'],'Debugging')
